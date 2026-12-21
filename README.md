@@ -315,9 +315,3 @@ GET /api/listings/search?tag=Short-Film:
 
 ---
 
-## Submission Checklist
-
-- [x] Run live API + restart persistence test against PostgreSQL and record the output in `README.md`.
-- [ ] Push this repository to GitHub (confirm the instructor has access).
-- [ ] Copy the full commit hash of the pushed commit (`git rev-parse HEAD`).
-- [ ] Submit the SST Lab 02 form with your full name, SST email address, SST roll number, GitHub repo URL, and full commit hash.
