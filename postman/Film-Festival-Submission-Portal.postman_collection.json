@@ -1,0 +1,642 @@
+{
+  "info": {
+    "name": "Film Festival Submission Portal (Lab 02)",
+    "description": "Verification collection for FilmmakerProfile (/api/profiles) and FilmEntry (/api/listings) endpoints in SST Spring Boot Lab 02.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "profileId",
+      "value": "1"
+    },
+    {
+      "key": "secondProfileId",
+      "value": "2"
+    },
+    {
+      "key": "listingId",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Filmmaker Profiles",
+      "item": [
+        {
+          "name": "1. Create Mira Sen (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('profileId', body.id);",
+                  "pm.test('Returns DTO fields', () => {",
+                  "  pm.expect(body.id).to.be.a('number');",
+                  "  pm.expect(body.name).to.eql('Mira Sen');",
+                  "  pm.expect(body.email).to.eql('mira@example.test');",
+                  "  pm.expect(body.tags).to.eql(['documentary']);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Mira Sen\",\n  \"email\": \"mira@example.test\",\n  \"bio\": \"Independent documentary filmmaker\",\n  \"tags\": [\"documentary\"]\n}"
+            },
+            "url": "{{baseUrl}}/api/profiles"
+          }
+        },
+        {
+          "name": "2. Create Duplicate Email (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Mira Duplicate\",\n  \"email\": \"MIRA@example.test\",\n  \"bio\": \"Should conflict\",\n  \"tags\": [\"documentary\"]\n}"
+            },
+            "url": "{{baseUrl}}/api/profiles"
+          }
+        },
+        {
+          "name": "3. Create Invalid Profile (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\",\n  \"email\": \"not-an-email\",\n  \"bio\": \"Invalid payload\",\n  \"tags\": [\"documentary\"]\n}"
+            },
+            "url": "{{baseUrl}}/api/profiles"
+          }
+        },
+        {
+          "name": "4. List All Profiles (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns JSON array', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/profiles"
+          }
+        },
+        {
+          "name": "5. Get Profile By ID (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/profiles/{{profileId}}"
+          }
+        },
+        {
+          "name": "6. Get Missing Profile (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/profiles/99999"
+          }
+        },
+        {
+          "name": "7. Search Profiles Mixed-Case Tag (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Finds Mira Sen', () => pm.expect(pm.response.json().length).to.be.at.least(1));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/profiles/search?tag=DoCuMeNtArY"
+          }
+        },
+        {
+          "name": "8. Search Profiles No Matches (200 Empty Array)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns empty array', () => pm.expect(pm.response.json()).to.eql([]));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/profiles/search?tag=no-such-tag"
+          }
+        },
+        {
+          "name": "9. Replace Profile (PUT 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Preserves ID', () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('profileId'))));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Mira Sen\",\n  \"email\": \"mira@example.test\",\n  \"bio\": \"Independent documentary filmmaker and editor\",\n  \"tags\": [\"documentary\", \"non-fiction\"]\n}"
+            },
+            "url": "{{baseUrl}}/api/profiles/{{profileId}}"
+          }
+        },
+        {
+          "name": "10. Patch Profile Bio Only (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Updates bio and preserves other fields', () => {",
+                  "  pm.expect(body.name).to.eql('Mira Sen');",
+                  "  pm.expect(body.email).to.eql('mira@example.test');",
+                  "  pm.expect(body.bio).to.eql('Independent documentary filmmaker based in Bengaluru');",
+                  "  pm.expect(body.tags).to.eql(['documentary', 'non-fiction']);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bio\": \"Independent documentary filmmaker based in Bengaluru\"\n}"
+            },
+            "url": "{{baseUrl}}/api/profiles/{{profileId}}"
+          }
+        },
+        {
+          "name": "11. Patch Profile Explicit Null Bio (200 Clears Optional Field)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Bio cleared to null', () => pm.expect(pm.response.json().bio).to.be.null);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bio\": null\n}"
+            },
+            "url": "{{baseUrl}}/api/profiles/{{profileId}}"
+          }
+        },
+        {
+          "name": "12. Patch Profile Explicit Null Name (400 Required Field)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": null\n}"
+            },
+            "url": "{{baseUrl}}/api/profiles/{{profileId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Film Entries",
+      "item": [
+        {
+          "name": "1. Create Night Market (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('listingId', body.id);",
+                  "pm.test('Returns DTO fields', () => {",
+                  "  pm.expect(body.title).to.eql('Night Market');",
+                  "  pm.expect(body.tags).to.eql(['short-film']);",
+                  "  pm.expect(body.ownerId).to.eql(Number(pm.collectionVariables.get('profileId')));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Night Market\",\n  \"synopsis\": \"Short documentary about an evening market\",\n  \"tags\": [\"short-film\"],\n  \"ownerId\": {{profileId}}\n}"
+            },
+            "url": "{{baseUrl}}/api/listings"
+          }
+        },
+        {
+          "name": "2. Create Listing Unknown Owner (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Ghost Film\",\n  \"synopsis\": \"Owner does not exist\",\n  \"tags\": [\"short-film\"],\n  \"ownerId\": 99999\n}"
+            },
+            "url": "{{baseUrl}}/api/listings"
+          }
+        },
+        {
+          "name": "3. Create Invalid Listing (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"   \",\n  \"synopsis\": \"Blank title\",\n  \"tags\": [\"short-film\"],\n  \"ownerId\": {{profileId}}\n}"
+            },
+            "url": "{{baseUrl}}/api/listings"
+          }
+        },
+        {
+          "name": "4. List All Listings (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns JSON array', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/listings"
+          }
+        },
+        {
+          "name": "5. Get Listing By ID (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/listings/{{listingId}}"
+          }
+        },
+        {
+          "name": "6. Get Missing Listing (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/listings/99999"
+          }
+        },
+        {
+          "name": "7. Search Listings Mixed-Case Tag (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Finds Night Market', () => pm.expect(pm.response.json().length).to.be.at.least(1));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/listings/search?tag=ShOrT-FiLm"
+          }
+        },
+        {
+          "name": "8. Search Listings No Matches (200 Empty Array)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns empty array', () => pm.expect(pm.response.json()).to.eql([]));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/listings/search?tag=unknown-tag"
+          }
+        },
+        {
+          "name": "9. Get Listings By Existing Owner (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns owner listings', () => pm.expect(pm.response.json().length).to.be.at.least(1));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/listings/by-owner/{{profileId}}"
+          }
+        },
+        {
+          "name": "10. Get Listings By Unknown Owner (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/listings/by-owner/99999"
+          }
+        },
+        {
+          "name": "11. Replace Listing (PUT 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Night Market\",\n  \"synopsis\": \"Short documentary about an evening market and its vendors\",\n  \"tags\": [\"short-film\", \"documentary\"],\n  \"ownerId\": {{profileId}}\n}"
+            },
+            "url": "{{baseUrl}}/api/listings/{{listingId}}"
+          }
+        },
+        {
+          "name": "12. Patch Listing Title Only (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Updates title and preserves other fields', () => {",
+                  "  pm.expect(body.title).to.eql('Night Market: Festival Cut');",
+                  "  pm.expect(body.synopsis).to.eql('Short documentary about an evening market and its vendors');",
+                  "  pm.expect(body.tags).to.eql(['short-film', 'documentary']);",
+                  "  pm.expect(body.ownerId).to.eql(Number(pm.collectionVariables.get('profileId')));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Night Market: Festival Cut\"\n}"
+            },
+            "url": "{{baseUrl}}/api/listings/{{listingId}}"
+          }
+        },
+        {
+          "name": "13. Patch Listing Explicit Null Synopsis (200 Clears Optional Field)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Synopsis cleared to null', () => pm.expect(pm.response.json().synopsis).to.be.null);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"synopsis\": null\n}"
+            },
+            "url": "{{baseUrl}}/api/listings/{{listingId}}"
+          }
+        },
+        {
+          "name": "14. Patch Listing Explicit Null ownerId (400 Required Field)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerId\": null\n}"
+            },
+            "url": "{{baseUrl}}/api/listings/{{listingId}}"
+          }
+        }
+      ]
+    }
+  ]
+}
