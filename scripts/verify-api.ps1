@@ -18,7 +18,7 @@ function Invoke-ApiCheck {
         Method          = $Method
         UseBasicParsing = $true
     }
-    if ($null -ne $Body) {
+    if (-not [string]::IsNullOrEmpty($Body)) {
         $params.ContentType = "application/json"
         $params.Body = $Body
     }

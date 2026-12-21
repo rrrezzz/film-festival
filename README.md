@@ -269,19 +269,55 @@ Ran offline Maven test suite and executable jar packaging with Java 21 / Spring 
 - `mvn package -DskipTests` succeeded and produced `target/film-festival-submission-portal-0.0.1-SNAPSHOT.jar`.
 - Covered behaviors: `201` on create, `200` on read/update, `[]` on empty list/search, `400` on invalid input and missing query params, `404` on missing record/owner, `409` on duplicate email, Jackson 3 `PATCH` omitted vs explicit `null` handling, email normalization & case-insensitive uniqueness, tag deduplication, and JPQL contract verification.
 
-### Live PostgreSQL & Restart Verification (Pending Local Credentials)
+### Live PostgreSQL & Restart Verification (Verified)
 
-PostgreSQL 19 was detected running on `localhost:5432` and requires your local database password. To verify end-to-end against PostgreSQL and confirm records survive a restart, run:
+Ran the packaged jar against PostgreSQL `19.0` (`jdbc:postgresql://localhost:5432/film_festival`), executed `scripts/verify-api.ps1`, stopped the server (`PID 9000`), restarted it (`PID 11908`), and re-queried the persisted records:
 
-1. Start the app with your PostgreSQL credentials (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`).
-2. Run [`scripts/verify-api.ps1`](scripts/verify-api.ps1) (or import [`postman/Film-Festival-Submission-Portal.postman_collection.json`](postman/Film-Festival-Submission-Portal.postman_collection.json) into Postman).
-3. Stop the app, restart it, and verify `GET /api/profiles/{id}`, `GET /api/listings/{id}`, and `GET /api/listings/by-owner/{id}` still return the persisted records.
+```text
+Initial GET /api/profiles: []
+PASS [201] Create Mira Sen
+PASS [409] Duplicate email rejected
+PASS [400] Invalid email rejected
+PASS [404] Missing profile 404
+PASS [200] Profile mixed-case tag search
+PASS [200] Profile search no match
+PASS [200] Replace profile (PUT)
+PASS [200] Patch profile bio only
+PASS [200] Patch profile bio null clears field
+PASS [400] Patch profile required name null rejected
+PASS [201] Create Night Market
+PASS [404] Create listing unknown owner 404
+PASS [404] Listings by unknown owner 404
+PASS [200] Listing mixed-case tag search
+PASS [200] Listings by existing owner
+PASS [200] Patch listing title only
+PASS [400] Patch listing required ownerId null rejected
+```
+
+Post-restart responses confirmed persistence and DTO shapes:
+
+```text
+GET /api/profiles/1:
+{"id":1,"name":"Mira Sen","email":"mira@example.test","bio":null,"tags":["documentary","non-fiction"]}
+
+GET /api/listings/1:
+{"id":1,"title":"Night Market: Extended Cut","synopsis":"Short documentary about an evening market","tags":["short-film"],"ownerId":1}
+
+GET /api/listings/by-owner/1:
+[{"id":1,"title":"Night Market: Extended Cut","synopsis":"Short documentary about an evening market","tags":["short-film"],"ownerId":1}]
+
+GET /api/profiles/search?tag=DOCUMENTARY:
+[{"id":1,"name":"Mira Sen","email":"mira@example.test","bio":null,"tags":["documentary","non-fiction"]}]
+
+GET /api/listings/search?tag=Short-Film:
+[{"id":1,"title":"Night Market: Extended Cut","synopsis":"Short documentary about an evening market","tags":["short-film"],"ownerId":1}]
+```
 
 ---
 
 ## Submission Checklist
 
-- [ ] Run live API + restart persistence test against PostgreSQL and record the output if required by your instructor.
+- [x] Run live API + restart persistence test against PostgreSQL and record the output in `README.md`.
 - [ ] Push this repository to GitHub (confirm the instructor has access).
 - [ ] Copy the full commit hash of the pushed commit (`git rev-parse HEAD`).
 - [ ] Submit the SST Lab 02 form with your full name, SST email address, SST roll number, GitHub repo URL, and full commit hash.
